@@ -1,0 +1,906 @@
+-- ADVANCED COMPACT PLAYER NOTIFICATION SYSTEM
+-- LocalScript
+-- Place inside StarterPlayer > StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+--==================================================
+-- CONFIGURATION
+--==================================================
+
+local CONFIG = {
+	Enabled = true,
+
+	ShowJoin = true,
+	ShowLeave = true,
+	ShowRespawn = true,
+	ShowElimination = true,
+	ShowHealth = true,
+	ShowTeamChanges = true,
+	ShowLevelStatus = true,
+
+	Duration = 4,
+	MaxNotifications = 4,
+
+	NotificationWidth = 265,
+	NotificationHeight = 65,
+
+	SoundEnabled = true,
+	AnimationEnabled = true,
+	ProgressBar = true,
+
+	Transparency = 0.08,
+	Scale = 0.9,
+
+	BackgroundColor = Color3.fromRGB(17, 18, 23),
+	TextColor = Color3.fromRGB(245, 245, 250),
+	SubTextColor = Color3.fromRGB(155, 160, 175),
+	AccentColor = Color3.fromRGB(255, 55, 75)
+}
+
+local COLORS = {
+	Success = Color3.fromRGB(55, 215, 130),
+	Warning = Color3.fromRGB(255, 185, 65),
+	Error = Color3.fromRGB(255, 75, 85),
+	Info = Color3.fromRGB(80, 160, 255),
+	Special = Color3.fromRGB(180, 110, 255)
+}
+
+local ICONS = {
+	Success = "✓",
+	Warning = "!",
+	Error = "×",
+	Info = "i",
+	Special = "★"
+}
+
+--==================================================
+-- CLEANUP
+--==================================================
+
+local oldGui = PlayerGui:FindFirstChild("AdvancedPlayerNotifications")
+if oldGui then
+	oldGui:Destroy()
+end
+
+--==================================================
+-- MAIN GUI
+--==================================================
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "AdvancedPlayerNotifications"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.DisplayOrder = 100
+ScreenGui.Parent = PlayerGui
+
+local Container = Instance.new("Frame")
+Container.Name = "NotificationContainer"
+Container.BackgroundTransparency = 1
+Container.Size = UDim2.new(0, 275, 1, -20)
+Container.Position = UDim2.new(1, -285, 0, 10)
+Container.Parent = ScreenGui
+
+local Layout = Instance.new("UIListLayout")
+Layout.Padding = UDim.new(0, 7)
+Layout.SortOrder = Enum.SortOrder.LayoutOrder
+Layout.VerticalAlignment = Enum.VerticalAlignment.Top
+Layout.Parent = Container
+
+--==================================================
+-- HELPERS
+--==================================================
+
+local function makeCorner(object, radius)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = object
+end
+
+local function makeStroke(object, color, transparency)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color
+	stroke.Thickness = 1
+	stroke.Transparency = transparency or 0.3
+	stroke.Parent = object
+	return stroke
+end
+
+local function tween(object, duration, properties, style, direction)
+	local info = TweenInfo.new(
+		duration,
+		style or Enum.EasingStyle.Quint,
+		direction or Enum.EasingDirection.Out
+	)
+
+	local animation = TweenService:Create(object, info, properties)
+	animation:Play()
+	return animation
+end
+
+--==================================================
+-- SETTINGS BUTTON
+--==================================================
+
+local SettingsButton = Instance.new("TextButton")
+SettingsButton.Name = "SettingsButton"
+SettingsButton.Size = UDim2.new(0, 36, 0, 36)
+SettingsButton.Position = UDim2.new(1, -46, 1, -50)
+SettingsButton.BackgroundColor3 = CONFIG.BackgroundColor
+SettingsButton.Text = "⚙"
+SettingsButton.TextSize = 18
+SettingsButton.TextColor3 = CONFIG.TextColor
+SettingsButton.Font = Enum.Font.GothamBold
+SettingsButton.AutoButtonColor = false
+SettingsButton.Parent = ScreenGui
+makeCorner(SettingsButton, 11)
+
+local settingsStroke = makeStroke(SettingsButton, CONFIG.AccentColor, 0.3)
+
+--==================================================
+-- SETTINGS PANEL
+--==================================================
+
+local SettingsPanel = Instance.new("Frame")
+SettingsPanel.Name = "SettingsPanel"
+SettingsPanel.Size = UDim2.new(0, 210, 0, 290)
+SettingsPanel.Position = UDim2.new(1, -220, 1, -350)
+SettingsPanel.BackgroundColor3 = CONFIG.BackgroundColor
+SettingsPanel.Visible = false
+SettingsPanel.Parent = ScreenGui
+makeCorner(SettingsPanel, 13)
+
+local panelStroke = makeStroke(SettingsPanel, CONFIG.AccentColor, 0.35)
+
+local PanelTitle = Instance.new("TextLabel")
+PanelTitle.Size = UDim2.new(1, -20, 0, 34)
+PanelTitle.Position = UDim2.new(0, 10, 0, 5)
+PanelTitle.BackgroundTransparency = 1
+PanelTitle.Text = "NOTIFICATION SETTINGS"
+PanelTitle.TextColor3 = CONFIG.TextColor
+PanelTitle.Font = Enum.Font.GothamBold
+PanelTitle.TextSize = 10
+PanelTitle.TextXAlignment = Enum.TextXAlignment.Left
+PanelTitle.Parent = SettingsPanel
+
+local SettingsList = Instance.new("ScrollingFrame")
+SettingsList.Size = UDim2.new(1, -14, 1, -45)
+SettingsList.Position = UDim2.new(0, 7, 0, 40)
+SettingsList.BackgroundTransparency = 1
+SettingsList.BorderSizePixel = 0
+SettingsList.ScrollBarThickness = 2
+SettingsList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+SettingsList.CanvasSize = UDim2.new(0, 0, 0, 0)
+SettingsList.Parent = SettingsPanel
+
+local SettingsLayout = Instance.new("UIListLayout")
+SettingsLayout.Padding = UDim.new(0, 5)
+SettingsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+SettingsLayout.Parent = SettingsList
+
+--==================================================
+-- NOTIFICATION STATE
+--==================================================
+
+local activeNotifications = {}
+local notificationOrder = 0
+local notificationEnabled = CONFIG.Enabled
+
+--==================================================
+-- SOUND
+--==================================================
+
+local function playSound(soundId)
+	if not CONFIG.SoundEnabled then
+		return
+	end
+
+	local sound = Instance.new("Sound")
+	sound.SoundId = soundId
+	sound.Volume = 0.25
+	sound.Parent = ScreenGui
+	sound:Play()
+
+	sound.Ended:Connect(function()
+		sound:Destroy()
+	end)
+
+	task.delay(5, function()
+		if sound.Parent then
+			sound:Destroy()
+		end
+	end)
+end
+
+--==================================================
+-- REMOVE NOTIFICATION
+--==================================================
+
+local function removeFromList(frame)
+	for index, item in ipairs(activeNotifications) do
+		if item == frame then
+			table.remove(activeNotifications, index)
+			return
+		end
+	end
+end
+
+local function animateOut(frame)
+	if not frame or not frame.Parent then
+		return
+	end
+
+	if CONFIG.AnimationEnabled then
+		local fade = tween(frame, 0.3, {
+			Position = UDim2.new(1, 35, 0, 0),
+			BackgroundTransparency = 1
+		}, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+
+		for _, object in ipairs(frame:GetDescendants()) do
+			if object:IsA("TextLabel") or object:IsA("TextButton") then
+				tween(object, 0.2, {
+					TextTransparency = 1
+				})
+			elseif object:IsA("Frame") then
+				tween(object, 0.2, {
+					BackgroundTransparency = 1
+				})
+			elseif object:IsA("UIStroke") then
+				tween(object, 0.2, {
+					Transparency = 1
+				})
+			end
+		end
+
+		fade.Completed:Wait()
+	end
+
+	if frame.Parent then
+		frame:Destroy()
+	end
+end
+
+--==================================================
+-- NOTIFICATION ENGINE
+--==================================================
+
+local function notify(title, message, notificationType, duration)
+	if not notificationEnabled then
+		return
+	end
+
+	notificationType = notificationType or "Info"
+	duration = duration or CONFIG.Duration
+
+	local accent = COLORS[notificationType] or COLORS.Info
+	local icon = ICONS[notificationType] or ICONS.Info
+
+	notificationOrder += 1
+
+	local Frame = Instance.new("Frame")
+	Frame.Name = "Notification"
+	Frame.Size = UDim2.new(0, CONFIG.NotificationWidth, 0, CONFIG.NotificationHeight)
+	Frame.BackgroundColor3 = CONFIG.BackgroundColor
+	Frame.BackgroundTransparency = 1
+	Frame.BorderSizePixel = 0
+	Frame.LayoutOrder = notificationOrder
+	Frame.Parent = Container
+	makeCorner(Frame, 11)
+
+	local stroke = makeStroke(Frame, accent, 1)
+
+	local scale = Instance.new("UIScale")
+	scale.Scale = 0.85
+	scale.Parent = Frame
+
+	local AccentBar = Instance.new("Frame")
+	AccentBar.Size = UDim2.new(0, 3, 1, -16)
+	AccentBar.Position = UDim2.new(0, 6, 0, 8)
+	AccentBar.BackgroundColor3 = accent
+	AccentBar.BackgroundTransparency = 1
+	AccentBar.BorderSizePixel = 0
+	AccentBar.Parent = Frame
+	makeCorner(AccentBar, 4)
+
+	local IconCircle = Instance.new("Frame")
+	IconCircle.Size = UDim2.new(0, 29, 0, 29)
+	IconCircle.Position = UDim2.new(0, 14, 0, 10)
+	IconCircle.BackgroundColor3 = accent
+	IconCircle.BackgroundTransparency = 1
+	IconCircle.Parent = Frame
+	makeCorner(IconCircle, 20)
+
+	local IconLabel = Instance.new("TextLabel")
+	IconLabel.Size = UDim2.new(1, 0, 1, 0)
+	IconLabel.BackgroundTransparency = 1
+	IconLabel.Text = icon
+	IconLabel.TextColor3 = Color3.new(1, 1, 1)
+	IconLabel.TextSize = 16
+	IconLabel.Font = Enum.Font.GothamBold
+	IconLabel.TextTransparency = 1
+	IconLabel.Parent = IconCircle
+
+	local Title = Instance.new("TextLabel")
+	Title.Size = UDim2.new(1, -68, 0, 20)
+	Title.Position = UDim2.new(0, 52, 0, 8)
+	Title.BackgroundTransparency = 1
+	Title.Text = tostring(title)
+	Title.TextColor3 = CONFIG.TextColor
+	Title.TextSize = 12
+	Title.Font = Enum.Font.GothamBold
+	Title.TextXAlignment = Enum.TextXAlignment.Left
+	Title.TextTruncate = Enum.TextTruncate.AtEnd
+	Title.TextTransparency = 1
+	Title.Parent = Frame
+
+	local Message = Instance.new("TextLabel")
+	Message.Size = UDim2.new(1, -68, 0, 25)
+	Message.Position = UDim2.new(0, 52, 0, 29)
+	Message.BackgroundTransparency = 1
+	Message.Text = tostring(message)
+	Message.TextColor3 = CONFIG.SubTextColor
+	Message.TextSize = 9
+	Message.Font = Enum.Font.Gotham
+	Message.TextWrapped = true
+	Message.TextXAlignment = Enum.TextXAlignment.Left
+	Message.TextYAlignment = Enum.TextYAlignment.Top
+	Message.TextTransparency = 1
+	Message.Parent = Frame
+
+	local CloseButton = Instance.new("TextButton")
+	CloseButton.Size = UDim2.new(0, 20, 0, 20)
+	CloseButton.Position = UDim2.new(1, -24, 0, 3)
+	CloseButton.BackgroundTransparency = 1
+	CloseButton.Text = "×"
+	CloseButton.TextColor3 = CONFIG.SubTextColor
+	CloseButton.TextSize = 15
+	CloseButton.Font = Enum.Font.GothamBold
+	CloseButton.TextTransparency = 1
+	CloseButton.Parent = Frame
+
+	local ProgressBackground = Instance.new("Frame")
+	ProgressBackground.Size = UDim2.new(1, -16, 0, 2)
+	ProgressBackground.Position = UDim2.new(0, 8, 1, -4)
+	ProgressBackground.BackgroundColor3 = Color3.fromRGB(65, 65, 75)
+	ProgressBackground.BackgroundTransparency = 0.4
+	ProgressBackground.BorderSizePixel = 0
+	ProgressBackground.Parent = Frame
+	makeCorner(ProgressBackground, 3)
+
+	local Progress = Instance.new("Frame")
+	Progress.Size = UDim2.new(1, 0, 1, 0)
+	Progress.BackgroundColor3 = accent
+	Progress.BorderSizePixel = 0
+	Progress.Parent = ProgressBackground
+	makeCorner(Progress, 3)
+
+	table.insert(activeNotifications, Frame)
+
+	while #activeNotifications > CONFIG.MaxNotifications do
+		local oldest = table.remove(activeNotifications, 1)
+		if oldest and oldest.Parent then
+			task.spawn(animateOut, oldest)
+		end
+	end
+
+	local dismissed = false
+
+	local function dismiss()
+		if dismissed then
+			return
+		end
+
+		dismissed = true
+		removeFromList(Frame)
+		task.spawn(animateOut, Frame)
+	end
+
+	CloseButton.Activated:Connect(dismiss)
+
+	Frame.Position = UDim2.new(1, 35, 0, 0)
+
+	if CONFIG.AnimationEnabled then
+		tween(Frame, 0.4, {
+			Position = UDim2.new(0, 0, 0, 0),
+			BackgroundTransparency = CONFIG.Transparency
+		}, Enum.EasingStyle.Back)
+
+		tween(scale, 0.4, {
+			Scale = CONFIG.Scale
+		}, Enum.EasingStyle.Back)
+
+		tween(stroke, 0.35, {
+			Transparency = 0.25
+		})
+
+		for _, object in ipairs({AccentBar, IconCircle}) do
+			tween(object, 0.3, {
+				BackgroundTransparency = 0
+			})
+		end
+
+		for _, object in ipairs({IconLabel, Title, Message, CloseButton}) do
+			tween(object, 0.3, {
+				TextTransparency = 0
+			})
+		end
+	else
+		Frame.Position = UDim2.new(0, 0, 0, 0)
+		Frame.BackgroundTransparency = CONFIG.Transparency
+		scale.Scale = CONFIG.Scale
+		stroke.Transparency = 0.25
+		AccentBar.BackgroundTransparency = 0
+		IconCircle.BackgroundTransparency = 0
+		IconLabel.TextTransparency = 0
+		Title.TextTransparency = 0
+		Message.TextTransparency = 0
+		CloseButton.TextTransparency = 0
+	end
+
+	playSound("rbxassetid://9118823107")
+
+	if CONFIG.ProgressBar then
+		tween(Progress, duration, {
+			Size = UDim2.new(0, 0, 1, 0)
+		}, Enum.EasingStyle.Linear)
+	else
+		ProgressBackground.Visible = false
+	end
+
+	task.delay(duration, dismiss)
+
+	return Frame
+end
+
+--==================================================
+-- SETTINGS CONTROLS
+--==================================================
+
+local function makeToggle(name, settingKey)
+	local Button = Instance.new("TextButton")
+	Button.Name = name .. "Toggle"
+	Button.Size = UDim2.new(1, -3, 0, 30)
+	Button.BackgroundColor3 = Color3.fromRGB(29, 30, 37)
+	Button.Text = ""
+	Button.AutoButtonColor = false
+	Button.Parent = SettingsList
+	makeCorner(Button, 7)
+
+	local Label = Instance.new("TextLabel")
+	Label.Size = UDim2.new(1, -55, 1, 0)
+	Label.Position = UDim2.new(0, 8, 0, 0)
+	Label.BackgroundTransparency = 1
+	Label.Text = name
+	Label.TextColor3 = CONFIG.TextColor
+	Label.TextSize = 9
+	Label.Font = Enum.Font.Gotham
+	Label.TextXAlignment = Enum.TextXAlignment.Left
+	Label.Parent = Button
+
+	local Toggle = Instance.new("Frame")
+	Toggle.Size = UDim2.new(0, 30, 0, 16)
+	Toggle.Position = UDim2.new(1, -37, 0.5, -8)
+	Toggle.BackgroundColor3 = Color3.fromRGB(75, 75, 85)
+	Toggle.Parent = Button
+	makeCorner(Toggle, 10)
+
+	local Knob = Instance.new("Frame")
+	Knob.Size = UDim2.new(0, 12, 0, 12)
+	Knob.Position = UDim2.new(0, 2, 0, 2)
+	Knob.BackgroundColor3 = Color3.new(1, 1, 1)
+	Knob.Parent = Toggle
+	makeCorner(Knob, 10)
+
+	local function refresh()
+		local enabled = CONFIG[settingKey]
+
+		tween(Toggle, 0.18, {
+			BackgroundColor3 = enabled and COLORS.Success or Color3.fromRGB(75, 75, 85)
+		})
+
+		tween(Knob, 0.18, {
+			Position = enabled and UDim2.new(1, -14, 0, 2) or UDim2.new(0, 2, 0, 2)
+		})
+	end
+
+	Button.Activated:Connect(function()
+		CONFIG[settingKey] = not CONFIG[settingKey]
+
+		if settingKey == "Enabled" then
+			notificationEnabled = CONFIG.Enabled
+
+			if not notificationEnabled then
+				for _, frame in ipairs(activeNotifications) do
+					if frame and frame.Parent then
+						frame:Destroy()
+					end
+				end
+
+				table.clear(activeNotifications)
+			end
+		end
+
+		refresh()
+	end)
+
+	refresh()
+end
+
+local function makeAction(name, callback)
+	local Button = Instance.new("TextButton")
+	Button.Size = UDim2.new(1, -3, 0, 30)
+	Button.BackgroundColor3 = Color3.fromRGB(35, 36, 45)
+	Button.Text = name
+	Button.TextColor3 = CONFIG.TextColor
+	Button.TextSize = 9
+	Button.Font = Enum.Font.GothamBold
+	Button.AutoButtonColor = false
+	Button.Parent = SettingsList
+	makeCorner(Button, 7)
+
+	Button.Activated:Connect(callback)
+
+	Button.MouseEnter:Connect(function()
+		tween(Button, 0.15, {
+			BackgroundColor3 = Color3.fromRGB(55, 56, 68)
+		})
+	end)
+
+	Button.MouseLeave:Connect(function()
+		tween(Button, 0.15, {
+			BackgroundColor3 = Color3.fromRGB(35, 36, 45)
+		})
+	end)
+end
+
+makeToggle("Notifications Enabled", "Enabled")
+makeToggle("Player Joined", "ShowJoin")
+makeToggle("Player Left", "ShowLeave")
+makeToggle("Player Respawned", "ShowRespawn")
+makeToggle("Player Eliminated", "ShowElimination")
+makeToggle("Health Alerts", "ShowHealth")
+makeToggle("Team Changes", "ShowTeamChanges")
+makeToggle("Membership Alerts", "ShowLevelStatus")
+makeToggle("Sound Effects", "SoundEnabled")
+makeToggle("Smooth Animations", "AnimationEnabled")
+makeToggle("Progress Bar", "ProgressBar")
+
+makeAction("Test Notification", function()
+	notify("Test Notification", "Your notification system is working.", "Success")
+end)
+
+makeAction("Clear All Notifications", function()
+	for _, frame in ipairs(activeNotifications) do
+		if frame and frame.Parent then
+			frame:Destroy()
+		end
+	end
+
+	table.clear(activeNotifications)
+end)
+
+--==================================================
+-- SETTINGS PANEL ANIMATION
+--==================================================
+
+local panelOpen = false
+
+SettingsButton.Activated:Connect(function()
+	panelOpen = not panelOpen
+
+	if panelOpen then
+		SettingsPanel.Visible = true
+		SettingsPanel.Size = UDim2.new(0, 210, 0, 0)
+
+		tween(SettingsPanel, 0.25, {
+			Size = UDim2.new(0, 210, 0, 290)
+		}, Enum.EasingStyle.Back)
+	else
+		local animation = tween(SettingsPanel, 0.2, {
+			Size = UDim2.new(0, 210, 0, 0)
+		})
+
+		animation.Completed:Connect(function()
+			if not panelOpen then
+				SettingsPanel.Visible = false
+			end
+		end)
+	end
+end)
+
+--==================================================
+-- PLAYER TRACKING
+--==================================================
+
+local playerConnections = {}
+local previousHealth = {}
+
+local function disconnectPlayer(player)
+	local connections = playerConnections[player]
+
+	if connections then
+		for _, connection in ipairs(connections) do
+			connection:Disconnect()
+		end
+	end
+
+	playerConnections[player] = nil
+	previousHealth[player] = nil
+end
+
+local function trackPlayer(player)
+	if player == LocalPlayer then
+		return
+	end
+
+	disconnectPlayer(player)
+
+	local connections = {}
+	playerConnections[player] = connections
+
+	local function addConnection(connection)
+		table.insert(connections, connection)
+	end
+
+	local function monitorCharacter(character)
+		if CONFIG.ShowRespawn then
+			notify(
+				"Player Respawned",
+				player.DisplayName .. " has spawned.",
+				"Info"
+			)
+		end
+
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if not humanoid then
+			return
+		end
+
+		previousHealth[player] = humanoid.Health
+
+		addConnection(humanoid.Died:Connect(function()
+			if CONFIG.ShowElimination then
+				notify(
+					"Player Eliminated",
+					player.DisplayName .. " was eliminated.",
+					"Error"
+				)
+			end
+		end))
+
+		addConnection(humanoid.HealthChanged:Connect(function(health)
+			local oldHealth = previousHealth[player] or health
+			previousHealth[player] = health
+
+			if CONFIG.ShowHealth and health > 0 and health < oldHealth and health <= 25 then
+				notify(
+					"Low Health",
+					player.DisplayName .. " is low on health.",
+					"Warning",
+					3
+				)
+			end
+		end))
+	end
+
+	addConnection(player.CharacterAdded:Connect(monitorCharacter))
+
+	addConnection(player:GetPropertyChangedSignal("Team"):Connect(function()
+		if CONFIG.ShowTeamChanges then
+			local teamName = player.Team and player.Team.Name or "No Team"
+
+			notify(
+				"Team Changed",
+				player.DisplayName .. " joined " .. teamName .. ".",
+				"Special"
+			)
+		end
+	end))
+
+	addConnection(player:GetPropertyChangedSignal("MembershipType"):Connect(function()
+		if CONFIG.ShowLevelStatus then
+			notify(
+				"Membership Changed",
+				player.DisplayName .. "'s membership status changed.",
+				"Info"
+			)
+		end
+	end))
+
+	if player.Character then
+		local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+
+		if humanoid then
+			previousHealth[player] = humanoid.Health
+
+			addConnection(humanoid.Died:Connect(function()
+				if CONFIG.ShowElimination then
+					notify(
+						"Player Eliminated",
+						player.DisplayName .. " was eliminated.",
+						"Error"
+					)
+				end
+			end))
+
+			addConnection(humanoid.HealthChanged:Connect(function(health)
+				local oldHealth = previousHealth[player] or health
+				previousHealth[player] = health
+
+				if CONFIG.ShowHealth and health > 0 and health < oldHealth and health <= 25 then
+					notify(
+						"Low Health",
+						player.DisplayName .. " is low on health.",
+						"Warning",
+						3
+					)
+				end
+			end))
+		end
+	end
+end
+
+--==================================================
+-- JOIN / LEAVE EVENTS
+--==================================================
+
+Players.PlayerAdded:Connect(function(player)
+	if CONFIG.ShowJoin then
+		notify(
+			"Player Joined",
+			player.DisplayName .. " (@" .. player.Name .. ") joined.",
+			"Success"
+		)
+	end
+
+	trackPlayer(player)
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	if CONFIG.ShowLeave then
+		notify(
+			"Player Left",
+			player.DisplayName .. " (@" .. player.Name .. ") left.",
+			"Warning"
+		)
+	end
+
+	disconnectPlayer(player)
+end)
+
+for _, player in ipairs(Players:GetPlayers()) do
+	trackPlayer(player)
+end
+
+--==================================================
+-- LOCAL PLAYER EVENTS
+--==================================================
+
+LocalPlayer.CharacterAdded:Connect(function()
+	notify(
+		"You Respawned",
+		"Your character has spawned.",
+		"Success"
+	)
+end)
+
+--==================================================
+-- DRAGGABLE SETTINGS BUTTON
+--==================================================
+
+local dragging = false
+local dragStart
+local startPosition
+
+SettingsButton.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+
+		dragging = true
+		dragStart = input.Position
+		startPosition = SettingsButton.Position
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (
+		input.UserInputType == Enum.UserInputType.MouseMovement
+		or input.UserInputType == Enum.UserInputType.Touch
+	) then
+
+		local delta = input.Position - dragStart
+
+		SettingsButton.Position = UDim2.new(
+			startPosition.X.Scale,
+			startPosition.X.Offset + delta.X,
+			startPosition.Y.Scale,
+			startPosition.Y.Offset + delta.Y
+		)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+
+		dragging = false
+	end
+end)
+
+--==================================================
+-- PUBLIC API
+--==================================================
+
+_G.PlayerNotificationSystem = {
+	Notify = notify,
+
+	Enable = function()
+		CONFIG.Enabled = true
+		notificationEnabled = true
+
+		notify(
+			"Notifications Enabled",
+			"The notification system is active.",
+			"Success"
+		)
+	end,
+
+	Disable = function()
+		CONFIG.Enabled = false
+		notificationEnabled = false
+
+		for _, frame in ipairs(activeNotifications) do
+			if frame and frame.Parent then
+				frame:Destroy()
+			end
+		end
+
+		table.clear(activeNotifications)
+	end,
+
+	Clear = function()
+		for _, frame in ipairs(activeNotifications) do
+			if frame and frame.Parent then
+				frame:Destroy()
+			end
+		end
+
+		table.clear(activeNotifications)
+	end,
+
+	SetDuration = function(seconds)
+		CONFIG.Duration = math.clamp(seconds, 1, 30)
+	end,
+
+	SetAccentColor = function(color)
+		if typeof(color) == "Color3" then
+			CONFIG.AccentColor = color
+			settingsStroke.Color = color
+			panelStroke.Color = color
+		end
+	end,
+
+	GetEnabled = function()
+		return notificationEnabled
+	end
+}
+
+--==================================================
+-- STARTUP
+--==================================================
+
+task.wait(1)
+
+notify(
+	"System Online",
+	"Compact player notifications are ready.",
+	"Success",
+	5
+)
+
+print("[Advanced Player Notifications] Loaded successfully.")
