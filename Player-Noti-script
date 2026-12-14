@@ -3,7 +3,6 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 local TweenService = game:GetService("TweenService")
-local VirtualUser = game:GetService("VirtualUser")
 local Stats = game:GetService("Stats")
 local Lighting = game:GetService("Lighting")
 
@@ -22,24 +21,21 @@ Rainbow = false, RainbowSpeed = 1, CustomColor = "", AutoSave = true,
 Toasts = true, Watermark = true, LayoutMode = "AUTO",
 Crosshair = false, CrosshairStyle = "CROSS", CrosshairColor = "ACCENT",
 CrosshairSize = 8, CrosshairGap = 4, CrosshairThickness = 2, FOVEnabled = false,
-FOVValue = 90, AntiAFK = false, SpeedESP = false, HeadDots = false, HeadDotSize = 5,
+FOVValue = 90, SpeedESP = false, HeadDots = false, HeadDotSize = 5,
 CornerBoxes = false, CornerBoxLength = 14, AutoTargetNearest = false,
 AutoTargetRange = 500, DistanceAlert = false, DistanceAlertRange = 30,
 TargetHighlight = false, AutoRefreshList = false, PingDisplay = false, ESPPreview = false,
 AimbotEnabled = false, AimbotKey = Enum.UserInputType.MouseButton2,
 AimbotFOV = 120, AimbotSmooth = 0.15, AimbotTargetPart = "Head",
 AimbotPrediction = 0.165, AimbotTeamCheck = true, AimbotAliveCheck = true,
-AimbotVisibleOnly = false, AimbotSilent = false, AimbotShowFOV = true,
+AimbotVisibleOnly = false, AimbotSilent = true, AimbotShowFOV = true,
 AimbotFOVColor = "ACCENT",
 RadarSweepEnabled = true, RadarSweepSpeed = 60, RadarSweepColor = "ACCENT",
-RadarBlipPulse = true, RadarShowNames = false, RadarShowDistance = false,
-UIOpenEffect = true, UICloseEffect = true, ButtonClickEffect = true,
-ButtonHoverEffect = true, ToastSlideEffect = true,
-TeamESP = false, WeaponESP = false, SpectatorWarning = false,
-AutoRespawn = false, NoClip = false, FlyEnabled = false, FlySpeed = 50,
+RadarBlipPulse = true,
+TeamESP = false, WeaponESP = false,
+NoClip = false, FlyEnabled = false, FlySpeed = 50,
 SpeedHack = false, SpeedValue = 16, JumpPower = false, JumpValue = 50,
-GodMode = false, InvisibleESP = false, ThirdPerson = false,
-FullBright = false, ChatSpy = false, AntiKick = false,
+GodMode = false,
 ChamsEnabled = false, ChamsFillColor = "ACCENT", ChamsFillTransparency = 0.5,
 ChamsOutlineColor = "ACCENT", ChamsOutlineTransparency = 0,
 BoxFillEnabled = false, BoxFillColor = "ACCENT", BoxFillTransparency = 0.7,
@@ -60,6 +56,8 @@ GuiAnimationEnabled = true, GuiAnimationSpeed = 0.25,
 ClickToSelectEnabled = false, ClickToSelectRange = 500,
 ToastPosition = "TOP", ToastDuration = 2.5,
 EspNameFont = "GOTHAM",
+UIOpenEffect = true, UICloseEffect = true, ButtonClickEffect = true,
+ButtonHoverEffect = true, ToastSlideEffect = true,
 }
 
 local Settings = {}
@@ -67,7 +65,7 @@ for key, value in pairs(Defaults) do Settings[key] = value end
 
 local PlayerTags = {}
 local Limits = {}
-local Hooks = { Recolor = {}, ButtonHover = {} }
+local Hooks = { Recolor = {} }
 local Persist = { Dirty = false, Last = 0, Loading = false }
 
 local OptionLists = {
@@ -169,8 +167,6 @@ local PingValue = 0
 local LogLines = {}
 local Connections = {}
 local minimized = false
-local flyVelocity = Vector3.new(0,0,0)
-local flyActive = false
 local originalWalkSpeed = 16
 local originalJumpPower = 50
 
@@ -239,9 +235,7 @@ Gui.Parent = PlayerGui
 
 if Settings.UIOpenEffect then
 Gui.Enabled = false
-task.delay(0.05, function()
-Gui.Enabled = true
-end)
+task.delay(0.05, function() Gui.Enabled = true end)
 end
 
 local Scale = Instance.new("UIScale")
@@ -305,20 +299,12 @@ local b = Instance.new("TextButton"); b.Size = UDim2.new(1, 0, 0, height or 32)
 b.BackgroundColor3 = Color3.fromRGB(34, 34, 43); b.Text = text; b.TextColor3 = Color3.fromRGB(235, 235, 240)
 b.TextSize = 10; b.Font = Enum.Font.GothamSemibold; b.AutoButtonColor = true; b.Parent = parent; Corner(b, 6)
 if Settings.ButtonHoverEffect then
-b.MouseEnter:Connect(function()
-TweenService:Create(b, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(50, 50, 60)}):Play()
-end)
-b.MouseLeave:Connect(function()
-TweenService:Create(b, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(34, 34, 43)}):Play()
-end)
+b.MouseEnter:Connect(function() TweenService:Create(b, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(50, 50, 60)}):Play() end)
+b.MouseLeave:Connect(function() TweenService:Create(b, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(34, 34, 43)}):Play() end)
 end
 if Settings.ButtonClickEffect then
-b.MouseButton1Down:Connect(function()
-TweenService:Create(b, TweenInfo.new(0.08), {Size = UDim2.new(0.96, 0, 0, height or 32)}):Play()
-end)
-b.MouseButton1Up:Connect(function()
-TweenService:Create(b, TweenInfo.new(0.1), {Size = UDim2.new(1, 0, 0, height or 32)}):Play()
-end)
+b.MouseButton1Down:Connect(function() TweenService:Create(b, TweenInfo.new(0.08), {Size = UDim2.new(0.96, 0, 0, height or 32)}):Play() end)
+b.MouseButton1Up:Connect(function() TweenService:Create(b, TweenInfo.new(0.1), {Size = UDim2.new(1, 0, 0, height or 32)}):Play() end)
 end
 return b
 end
@@ -606,14 +592,8 @@ RadarSweep.Visible = Settings.RadarSweepEnabled
 RadarSweep.Parent = Radar
 
 local RadarSweepGradient = Instance.new("UIGradient")
-RadarSweepGradient.Color = ColorSequence.new({
-ColorSequenceKeypoint.new(0, Color3.fromRGB(255,255,255)),
-ColorSequenceKeypoint.new(1, Color3.fromRGB(255,255,255))
-})
-RadarSweepGradient.Transparency = NumberSequence.new({
-NumberSequenceKeypoint.new(0, 0.2),
-NumberSequenceKeypoint.new(1, 0.9)
-})
+RadarSweepGradient.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255,255,255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255,255,255))})
+RadarSweepGradient.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0.9)})
 RadarSweepGradient.Rotation = 180
 RadarSweepGradient.Parent = RadarSweep
 
@@ -811,7 +791,6 @@ local FiltersPage = CreatePage("FILTERS")
 local RadarPage = CreatePage("RADAR")
 local AimbotPage = CreatePage("AIMBOT")
 local MovementPage = CreatePage("MOVEMENT")
-local WorldPage = CreatePage("WORLD")
 local HudPage = CreatePage("HUD")
 local MiscPage = CreatePage("MISC")
 local AdvancedPage = CreatePage("ADVANCED")
@@ -824,7 +803,7 @@ local DebugPage = CreatePage("DEBUG")
 for _, item in ipairs({
 { "DASHBOARD", "+" }, { "PLAYERS", "#" }, { "VISUALS", "*" }, { "BOXES", "[]" }, { "HEALTH", "HP" },
 { "DISTANCE", "D" }, { "FILTERS", "F" }, { "RADAR", "R" }, { "AIMBOT", "A" }, { "MOVEMENT", "M" },
-{ "WORLD", "W" }, { "HUD", "H" }, { "MISC", "X" }, { "ADVANCED", "Z" }, { "KEYBINDS", "K" }, { "CONFIG", "C" }, { "LOG", "L" }, { "SETTINGS", "S" }, { "DEBUG", "D" },
+{ "HUD", "H" }, { "MISC", "X" }, { "ADVANCED", "Z" }, { "KEYBINDS", "K" }, { "CONFIG", "C" }, { "LOG", "L" }, { "SETTINGS", "S" }, { "DEBUG", "D" },
 }) do
 local b = CreateNavigation(item[1], item[2])
 b.Activated:Connect(function() SwitchPage(item[1]) end)
@@ -925,7 +904,6 @@ Section(VisualsPage, "VISUAL CONTROLS")
 Toggle(VisualsPage, "TRACERS", "Lines"); Toggle(VisualsPage, "PLAYER NAMES", "Names"); Toggle(VisualsPage, "SKELETON", "Skeleton")
 Toggle(VisualsPage, "TEAM INFORMATION", "Teams"); Toggle(VisualsPage, "ANIMATED TRACERS", "Animated")
 Toggle(VisualsPage, "TEAM ESP", "TeamESP"); Toggle(VisualsPage, "WEAPON ESP", "WeaponESP")
-Toggle(VisualsPage, "INVISIBLE ESP", "InvisibleESP"); Toggle(VisualsPage, "THIRD PERSON", "ThirdPerson")
 Section(VisualsPage, "CHAMS / HIGHLIGHT")
 Note(VisualsPage, "Renders a 3D highlight through walls.", 38)
 Toggle(VisualsPage, "CHAMS ENABLED", "ChamsEnabled")
@@ -1006,8 +984,6 @@ NumberInput(RadarPage, "Sweep speed (10 - 180)", "RadarSweepSpeed", 10, 180)
 CycleButton(RadarPage, "SWEEP COLOR", "RadarSweepColor", OptionLists.ColorModes)
 Section(RadarPage, "BLIP SETTINGS")
 Toggle(RadarPage, "BLIP PULSE", "RadarBlipPulse")
-Toggle(RadarPage, "SHOW NAMES", "RadarShowNames")
-Toggle(RadarPage, "SHOW DISTANCE", "RadarShowDistance")
 
 Section(AimbotPage, "AIMBOT SYSTEM")
 Note(AimbotPage, "Advanced aimbot with prediction and smoothing.", 42)
@@ -1040,36 +1016,6 @@ end)
 Toggle(MovementPage, "NO CLIP", "NoClip")
 Toggle(MovementPage, "FLY", "FlyEnabled")
 NumberInput(MovementPage, "Fly speed (10 - 200)", "FlySpeed", 10, 200)
-
-Section(WorldPage, "WORLD")
-Toggle(WorldPage, "FULL BRIGHT", "FullBright", function(enabled)
-if enabled then
-Lighting.Brightness = 2
-Lighting.ClockTime = 14
-Lighting.FogEnd = 100000
-Lighting.GlobalShadows = false
-for _, v in ipairs(Lighting:GetDescendants()) do
-if v:IsA("Atmosphere") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("SunRaysEffect") then
-v.Enabled = false
-end
-end
-else
-Lighting.Brightness = 1
-Lighting.ClockTime = 12
-Lighting.FogEnd = 1000
-Lighting.GlobalShadows = true
-for _, v in ipairs(Lighting:GetDescendants()) do
-if v:IsA("Atmosphere") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("SunRaysEffect") then
-v.Enabled = true
-end
-end
-end
-end)
-Toggle(WorldPage, "AUTO RESPAWN", "AutoRespawn")
-Toggle(WorldPage, "GOD MODE", "GodMode")
-Toggle(WorldPage, "ANTI KICK", "AntiKick")
-Toggle(WorldPage, "CHAT SPY", "ChatSpy")
-Toggle(WorldPage, "SPECTATOR WARNING", "SpectatorWarning")
 
 Section(HudPage, "HUD OVERLAY")
 Toggle(HudPage, "WATERMARK", "Watermark"); Toggle(HudPage, "FPS COUNTER", "FPS")
@@ -1110,16 +1056,6 @@ end)
 NumberInput(MiscPage, "FOV value (40 - 120)", "FOVValue", 40, 120, function(val)
 local cam = workspace.CurrentCamera
 if cam and Settings.FOVEnabled then cam.FieldOfView = val end
-end)
-Toggle(MiscPage, "ANTI-AFK KEEPALIVE", "AntiAFK")
-Connect(LocalPlayer.Idled, function()
-if Settings.AntiAFK then
-pcall(function()
-VirtualUser:CaptureController()
-VirtualUser:ClickButton2(Vector2.new())
-end)
-Log("Anti-AFK input sent")
-end
 end)
 Section(MiscPage, "GUI EFFECTS")
 Toggle(MiscPage, "GUI BLUR", "GuiBlurEnabled")
@@ -1290,7 +1226,7 @@ end
 end)
 
 SwitchPage("DASHBOARD"); RefreshPlayers(); RefreshAll()
-Log("H3AD SH0T loaded with 30+ new features")
+Log("H3AD SH0T loaded successfully")
 
 task.spawn(function()
 while Running do task.wait(3); if Settings.AutoRefreshList and Running then pcall(RefreshPlayers) end end
@@ -1369,7 +1305,6 @@ end)
 return ok and ping or 0
 end
 
-local alertSoundPlaying = false
 local blurEffect = Instance.new("BlurEffect")
 blurEffect.Parent = Lighting
 blurEffect.Enabled = false
@@ -1397,9 +1332,12 @@ if not onScreen then continue end
 local dist = (Vector2.new(screenPos.X, screenPos.Y) - mousePos).Magnitude
 if dist <= fovRadius and dist < bestScore then
 if Settings.AimbotVisibleOnly then
-local ray = Ray.new(cam.CFrame.Position, (targetPart.Position - cam.CFrame.Position).Unit * (targetPart.Position - cam.CFrame.Position).Magnitude)
-local hit = workspace:FindPartOnRayWithIgnoreList(ray, {LocalPlayer.Character, cam})
-if hit and hit:IsDescendantOf(char) then
+local rayParams = RaycastParams.new()
+rayParams.FilterDescendantsInstances = {LocalPlayer.Character, cam}
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+local direction = (targetPart.Position - cam.CFrame.Position).Unit * (targetPart.Position - cam.CFrame.Position).Magnitude
+local rayResult = workspace:Raycast(cam.CFrame.Position, direction, rayParams)
+if rayResult and rayResult.Instance and rayResult.Instance:IsDescendantOf(char) then
 bestScore = dist
 bestTarget = {player = player, part = targetPart, screenPos = screenPos}
 end
@@ -1452,7 +1390,6 @@ end
 end
 
 if Settings.FlyEnabled and myRoot then
-flyActive = true
 local bodyVel = myRoot:FindFirstChild("H3AD_FLY_VEL")
 if not bodyVel then
 bodyVel = Instance.new("BodyVelocity"); bodyVel.Name = "H3AD_FLY_VEL"; bodyVel.MaxForce = Vector3.new(math.huge, math.huge, math.huge); bodyVel.Parent = myRoot
@@ -1468,7 +1405,6 @@ if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then dir = dir - Vector3
 if dir.Magnitude > 0 then dir = dir.Unit end
 bodyVel.Velocity = dir * Settings.FlySpeed
 else
-flyActive = false
 if myRoot then
 local bodyVel = myRoot:FindFirstChild("H3AD_FLY_VEL")
 if bodyVel then bodyVel:Destroy() end
@@ -1561,8 +1497,8 @@ local targetScreen = cam:WorldToViewportPoint(targetPos)
 local mousePos = UserInputService:GetMouseLocation()
 local delta = Vector2.new(targetScreen.X - mousePos.X, targetScreen.Y - mousePos.Y)
 local smooth = Settings.AimbotSmooth
-local newMousePos = mousePos + delta * smooth
-mousemoverel(newMousePos.X - mousePos.X, newMousePos.Y - mousePos.Y)
+local newCFrame = cam.CFrame * CFrame.Angles(-delta.Y * 0.001 * smooth, -delta.X * 0.001 * smooth, 0)
+cam.CFrame = newCFrame
 end
 end
 end
@@ -1584,13 +1520,6 @@ local head = char and char:FindFirstChild("Head")
 
 local tracked = ShouldTrack(player) and char and hum and root and cam
 if not Settings.ShowDeadPlayers then tracked = tracked and hum.Health > 0 end
-if Settings.InvisibleESP and char then
-local invisible = true
-for _, part in ipairs(char:GetDescendants()) do
-if part:IsA("BasePart") and part.Transparency < 1 then invisible = false; break end
-end
-if invisible and not Settings.ShowLocalPlayer then tracked = false end
-end
 
 if not tracked then
 entry.holder.Visible = false; blip.Visible = false
